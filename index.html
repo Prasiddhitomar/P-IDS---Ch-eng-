@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>P&ID and ISA tag explorer</title>
+<meta name="claude:search" content="An interactive learning tool for chemical engineers. Tap equipment and instruments on a sample piping and instrumentation diagram (P&ID), decode ISA 5.1 instrument tags such as FIC-101 or PSV-301, highlight control loops and browse a symbol legend. Also called process flow and instrument diagram reader. Includes engineering calculators for 4-20 mA scaling, control valve Kv and Cv, pump power, heat duty, reactor conversion and pipe velocity.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#1c2733;--mut:#5b6b7a;--line:#d5dde6;--acc:#1d6fb8;--hot:#e07a1f;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1720;--card:#17212c;--ink:#e6edf4;--mut:#9fb0c0;--line:#2b3a49;--acc:#5aa9e6;--hot:#f5a05a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1720;--card:#17212c;--ink:#e6edf4;--mut:#9fb0c0;--line:#2b3a49;--acc:#5aa9e6;--hot:#f5a05a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:940px;margin:auto;padding:18px 14px 40px}
+h1{margin:0;font-size:1.8rem}h2{font-size:1.15rem;margin:0 0 8px}p{margin:4px 0}small,.mut{color:var(--mut)}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px;border-top:5px solid var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;flex:1;min-width:140px;text-transform:uppercase}
+button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}button.on{background:var(--hot);border-color:var(--hot);color:#111}
+button:focus-visible,.hit:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.scroll{overflow-x:auto}svg{display:block;min-width:720px;width:100%;height:auto;color:var(--ink)}
+.hit{cursor:pointer}.sh{stroke:var(--ink);stroke-width:2;fill:var(--card)}.ic{stroke:var(--ink);stroke-width:2;fill:none}
+.hit:hover .sh,.hit:focus .sh,.hit.sel .sh,.lp .sh{stroke:var(--hot);stroke-width:3}
+.pl{stroke:var(--ink);stroke-width:3;fill:none}.sg{stroke:var(--acc);stroke-width:1.6;stroke-dasharray:6 4;fill:none}.th{stroke:var(--ink);stroke-width:1.5;fill:none}
+text{fill:var(--ink)}.bt{font-size:11px;font-weight:700}.lb{font-size:11px;fill:var(--mut)}.eq{font-size:13px;font-weight:700}
+#out{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:90px}
+#out b.big{font-size:1.15rem}.part{display:flex;gap:10px;align-items:baseline;margin:3px 0}.part span{display:inline-block;min-width:30px;text-align:center;font-weight:800;color:var(--card);background:var(--acc);border-radius:6px}
+.flds{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}.fld{display:flex;flex-direction:column;font-size:.85rem;color:var(--mut);gap:3px}#calc input{text-transform:none}
+.res{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:5px 0}.res b{text-align:right}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:10px}.card2{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}.card2 h3{margin:0 0 6px;font-size:1rem}
+table.ov{width:100%;border-collapse:collapse;font-size:.9rem}.ov th,.ov td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.grid div{border:1px solid var(--line);border-radius:10px;padding:6px;text-align:center;font-size:.85rem}.grid svg{min-width:0;width:100%;max-width:90px;margin:auto}
+</style></head><body><main>
+<h1>P&ID and ISA tag explorer</h1>
+<p class="mut">Learn to read a piping and instrumentation diagram: tap the parts, decode the tags, check the symbols.</p>
+
+<section><h2>1. Decode an ISA tag</h2>
+<div class="row"><input id="tag" placeholder="Type a tag, e.g. FIC-101" aria-label="Instrument tag" maxlength="12"><button class="go" id="dec">Decode</button></div>
+<div class="row" id="ex"></div><div id="out" role="status" aria-live="polite"><span class="mut">Pick an example, type your own tag, or tap an item on the diagram below.</span></div></section>
+
+<section><h2>2. Sample process: heat, then react</h2>
+<p class="mut">Tap any equipment or instrument bubble. Use the buttons to light up a control loop. Dashed blue lines are signals; thick black lines carry the process fluid.</p>
+<div class="row" id="lps"></div>
+<div class="scroll"><div id="dia"></div></div>
+<small>A simplified teaching diagram. Real P&IDs also show line sizes, line numbers, specifications and many more items, so never use this for design or safety decisions.</small></section>
+
+<section><h2>3. Recalculate for the selected item</h2><p class="mut">Tap an item in the diagram and its calculator opens here. Change any number and the answers update.</p><div class="row"><button id="pc">Pipe calculator: velocity and Reynolds number</button></div><div id="calc"><span class="mut">Nothing selected yet.</span></div></section>
+<section><h2>4. All calculators on one page</h2><p class="mut">The same ten calculations as the spreadsheet. Find your item, tap Open, and change the numbers.</p><div class="scroll"><table class="ov" id="ovt"></table></div><div class="row"><button id="rst">Reset all inputs to defaults</button></div><div class="cards" id="cards"></div></section>
+<section><h2>5. Symbol legend</h2><div class="grid" id="leg"></div>
+<small>Symbols differ a little between companies and standards (ISA 5.1, ISO 14617). Always check the project legend sheet first.</small></section>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const FL={A:'Analysis',B:'Burner / combustion',C:"User's choice (often conductivity)",D:"User's choice (often density)",E:'Voltage',F:'Flow rate',G:"User's choice (often gauging)",H:'Hand (manual)',I:'Current',J:'Power',K:'Time / schedule',L:'Level',M:"User's choice (often moisture)",N:"User's choice",O:"User's choice",P:'Pressure / vacuum',Q:'Quantity',R:'Radiation',S:'Speed / frequency',T:'Temperature',U:'Multivariable',V:'Vibration / mechanical analysis',W:'Weight / force',X:'Unclassified',Y:'Event / state / presence',Z:'Position / dimension'};
+const MOD={D:'Differential',F:'Ratio',J:'Scan',K:'Rate of change',Q:'Totalizing'};
+const SL={A:'Alarm',C:'Controller',E:'Primary element (sensor)',G:'Glass / viewing device',H:'High',I:'Indicating',K:'Control station',L:'Low',R:'Recording',S:'Switch',T:'Transmitter',V:'Valve / damper',W:'Well / probe',Y:'Relay / compute / convert',Z:'Final element (actuator)'};
+const SPEC={PSV:[['P','Pressure'],['S','Safety'],['V','Valve']],PRV:[['P','Pressure'],['R','Relief'],['V','Valve']],HV:[['H','Hand (manual)'],['V','Valve']]};
+['P','F','T','L'].forEach(c=>SPEC[c+'CV']=[[c,FL[c]],['C','Control'],['V','Valve']]);
+const EX=['FIC-101','TIC-201','LAL-101','PSV-301','PDT-105','FQI-110','PAH-301','HV-410'];
+function decode(raw){const m=raw.trim().toUpperCase().match(/^([A-Z]{2,5})[\s-]*(\d{1,5}[A-Z]?)?$/);if(!m)return null;const L=m[1];let parts;
+if(SPEC[L])parts=SPEC[L];else{parts=[[L[0],FL[L[0]]]];let i=1;if(L.length>=3&&MOD[L[1]]){parts.push([L[1],MOD[L[1]]]);i=2}for(;i<L.length;i++)parts.push([L[i],SL[L[i]]||'Not a standard succeeding letter'])}
+return{tag:L+(m[2]?'-'+m[2]:''),parts,num:m[2]}}
+function say(raw,title,desc){const o=$('out');o.textContent='';const d=decode(raw);
+const add=(t,c)=>{const e=document.createElement(c||'p');e.textContent=t;o.append(e);return e};
+if(title){add(raw+': '+title,'b').className='big';add(desc)}
+if(!d){if(!title)add('That doesn’t look like a tag. Try two to five letters, then a number, like TIC-201.');return}
+if(!title)add(d.tag,'b').className='big';
+d.parts.forEach(p=>{const r=document.createElement('div');r.className='part';const a=document.createElement('span'),b=document.createElement('div');a.textContent=p[0];b.textContent=p[1];r.append(a,b);o.append(r)});
+const sum=d.parts.map(p=>p[1].replace(/ \(.*\)/,'').split(' / ')[0]).join(' ').toLowerCase();
+add('Reads as: '+sum+(d.num?', loop '+d.num+'. Every instrument in one control loop shares the same loop number.':'.')).className='mut'}
+EX.forEach(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{$('tag').value=t;say(t)};$('ex').append(b)});
+$('dec').onclick=()=>say($('tag').value);$('tag').onkeydown=e=>{if(e.key==='Enter')say($('tag').value)};
+const INFO={'T-101':['Feed tank','Holds the raw material. Level transmitter LT-101 watches the liquid height.'],'P-101':['Centrifugal feed pump','Moves liquid from the tank toward the heater and reactor.'],'E-101':['Steam heater (heat exchanger)','Heats the feed with steam. Condensed steam leaves at the bottom.'],'R-101':['Stirred reactor','Where the reaction happens. Agitator M-101 mixes the contents.'],'M-101':['Agitator motor','Turns the stirrer shaft inside the reactor.'],
+'LT-101':['Level transmitter, field mounted','Measures tank level and sends a signal to the control system.'],'LAL-101':['Level alarm low, in the control room','Warns the operator when the tank is nearly empty, which protects the pump from running dry.'],'FT-101':['Flow transmitter, field mounted','Measures feed flow (for example with an orifice plate) and sends the signal on.'],'FIC-101':['Flow indicating controller, in the control room','Compares measured flow with the set point and moves valve FV-101 to correct it.'],'FV-101':['Flow control valve','The final element of the flow loop. An air-operated actuator opens or closes it.'],
+'TT-201':['Temperature transmitter, field mounted','Measures the temperature of the feed leaving the heater.'],'TIC-201':['Temperature indicating controller','Compares outlet temperature with the set point and adjusts steam valve TV-201.'],'TV-201':['Temperature control valve','Controls how much steam reaches the heater, which sets the outlet temperature.'],'PT-301':['Pressure transmitter, field mounted','Measures reactor pressure.'],'PAH-301':['Pressure alarm high, in the control room','Warns the operator when reactor pressure climbs too high.'],'PSV-301':['Pressure safety valve','Last line of defence: opens by itself at its set pressure and vents to a safe place such as a flare.']};
+const LOOPS={'Flow loop':['FT-101','FIC-101','FV-101'],'Temperature loop':['TT-201','TIC-201','TV-201'],'Alarms and safety':['LT-101','LAL-101','PT-301','PAH-301','PSV-301']};
+const t=(x,y,s,c)=>`<text x="${x}" y="${y}" text-anchor="middle" class="${c||''}">${s}</text>`;
+const grp=(id,s)=>`<g class="hit" tabindex="0" role="button" aria-label="${id}" data-id="${id}">${s}</g>`;
+const bub=(id,x,y,room)=>{const p=id.split('-');return grp(id,`<circle class="sh" cx="${x}" cy="${y}" r="21"/>${room?`<line class="sh" x1="${x-21}" x2="${x+21}" y1="${y}" y2="${y}"/>`:''}${t(x,y-5,p[0],'bt')}${t(x,y+15,p[1],'bt')}`)};
+const cvH=(id,x,y)=>grp(id,`<polygon class="sh" points="${x-14},${y-9} ${x+14},${y+9} ${x+14},${y-9} ${x-14},${y+9}"/><line class="sh" x1="${x}" y1="${y}" x2="${x}" y2="${y-16}"/><path class="sh" d="M${x-10},${y-16} A10,10 0 0 1 ${x+10},${y-16} Z"/>${t(x,y+28,id,'lb')}`);
+const cvV=(id,x,y)=>grp(id,`<polygon class="sh" points="${x-9},${y-14} ${x+9},${y+14} ${x-9},${y+14} ${x+9},${y-14}"/><line class="sh" x1="${x+9}" y1="${y}" x2="${x+24}" y2="${y}"/><path class="sh" d="M${x+24},${y-10} A10,10 0 0 1 ${x+24},${y+10} Z"/>${t(x-34,y+4,id,'lb')}`);
+$('dia').innerHTML=`<svg viewBox="0 0 880 380" role="img" aria-label="Sample P and ID"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<path class="pl" d="M140 280H208"/><path class="pl" d="M252 280H356"/><path class="pl" d="M384 280H444"/><path class="pl" d="M496 280H640" marker-end="url(#ar)"/><path class="pl" d="M740 300H850" marker-end="url(#ar)"/><path class="pl" d="M470 70V136M470 164V254"/><path class="pl" d="M470 306V350" marker-end="url(#ar)"/><path class="pl" d="M720 170V92" />
+<path class="th" d="M310 231V280M570 231V280M740 210H769"/><path class="th" d="M140 190H169"/>
+<path class="sg" d="M203 173L237 127M326 196L374 154M388 161L372 252M570 189V151M549 130L508 148M790 189V141"/>
+${grp('T-101',`<rect class="sh" x="40" y="150" width="100" height="160" rx="8"/>${t(90,235,'T-101','eq')}`)}
+${grp('P-101',`<circle class="sh" cx="230" cy="280" r="22"/><polygon class="sh" points="221,270 241,280 221,290"/>${t(230,322,'P-101','lb')}`)}
+${grp('E-101',`<circle class="sh" cx="470" cy="280" r="26"/><polyline class="ic" points="450,280 460,268 470,292 480,268 490,280"/>${t(520,320,'E-101','lb')}`)}
+${grp('R-101',`<rect class="sh" x="640" y="170" width="100" height="160" rx="28"/><line class="ic" x1="690" y1="154" x2="690" y2="290"/><line class="ic" x1="672" y1="290" x2="708" y2="290"/>${t(715,320,'R-101','eq')}`)}
+${grp('M-101',`<circle class="sh" cx="690" cy="140" r="14"/>${t(690,145,'M','bt')}`)}
+${grp('PSV-301',`<polygon class="sh" points="712,170 728,170 720,154"/><polyline class="ic" points="720,154 714,146 726,138 714,130 726,122 720,114"/>${t(770,150,'PSV-301','lb')}`)}
+${cvH('FV-101',370,280)}${cvV('TV-201',470,150)}
+${bub('LT-101',190,190,0)}${bub('LAL-101',250,110,1)}${bub('FT-101',310,210,0)}${bub('FIC-101',390,140,1)}${bub('TT-201',570,210,0)}${bub('TIC-201',570,130,1)}${bub('PT-301',790,210,0)}${bub('PAH-301',790,120,1)}
+${t(470,56,'STEAM','lb')}${t(470,366,'CONDENSATE','lb')}${t(90,126,'FEED','lb')}${t(720,80,'TO FLARE','lb')}${t(815,322,'PRODUCT','lb')}</svg>`;
+document.querySelectorAll('.hit').forEach(g=>{const go=()=>{document.querySelectorAll('.hit.sel').forEach(x=>x.classList.remove('sel'));g.classList.add('sel');const id=g.dataset.id,i=INFO[id];$('tag').value=/^[A-Z]{2,5}-/.test(id)?id:'';say(id,i[0],i[1]);showCalc(id)};g.onclick=go;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+Object.keys(LOOPS).forEach(n=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{const on=!b.classList.contains('on');document.querySelectorAll('#lps button').forEach(x=>x.classList.remove('on'));document.querySelectorAll('.hit').forEach(g=>g.classList.remove('lp'));if(on){b.classList.add('on');LOOPS[n].forEach(id=>document.querySelector('[data-id="'+id+'"]').classList.add('lp'))}};$('lps').append(b)});
+const f=(x,d=2)=>isFinite(x)?String(+x.toFixed(d)):'–';
+const SPECS={
+scale:u=>({fields:[['lo','Range low ('+u.u+')',u.lo],['hi','Range high ('+u.u+')',u.hi],['v','Value ('+u.u+')',u.v]],out:v=>{const p=(v.v-v.lo)/(v.hi-v.lo)*100,ma=4+16*p/100,r=[['Percent of span',f(p)+' %'],['Signal',f(ma)+' mA']];[0,25,50,75,100].forEach(q=>r.push([f(4+16*q/100)+' mA means',f(v.lo+(v.hi-v.lo)*q/100)+' '+u.u]));if(isFinite(ma)&&(ma<3.8||ma>20.5))r.push(['Warning','Outside the normal 4 to 20 mA range. Below about 3.8 mA or above 20.5 mA is usually treated as a fault (NAMUR NE43).']);return r},note:'Linear transmitter or alarm point. Change the range to see how the signal moves.'}),
+flowdp:()=>({fields:[['qm','Max flow of the range (m³/h)',50],['q','Flow now (m³/h)',30]],out:v=>{const x=v.q/v.qm*100,dp=x*x/100;return[['Flow as % of range',f(x)+' %'],['Differential pressure as % of range',f(dp)+' %'],['Signal if the transmitter sends DP',f(4+16*dp/100)+' mA'],['Signal with square-root extraction',f(4+16*x/100)+' mA'],['Tip','Flow goes with the square root of DP, so at 10 % flow the DP is only 1 % of range. Readings get poor at low flow.']]},note:'Orifice-type flow measurement.'}),
+cv:()=>({fields:[['q','Flow (m³/h)',30],['dp','Pressure drop across valve (bar)',1.5],['sg','Specific gravity',1]],out:v=>{const kv=v.q*Math.sqrt(v.sg/v.dp);return[['Required Kv',f(kv)+' m³/h per √bar'],['Required Cv',f(kv*1.156)+' US gpm per √psi'],['Tip','Pick a valve whose maximum Kv is clearly larger (often 1.3 to 2 times) so normal flow sits around 50 to 80 % open.']]},note:'Liquid, non-flashing, turbulent flow. Ignores piping effects. Not valid for steam or gas.'}),
+pid:p=>({fields:[['pv','Measurement (% of range)',p.pv],['sp','Set point (% of range)',p.sp],['kc','Controller gain Kc',2],['b','Output bias (%)',50]],out:v=>{const e=v.sp-v.pv,o=Math.min(100,Math.max(0,v.b+v.kc*e));return[['Error (SP − PV)',f(e)+' %'],['Controller output',f(o)+' %'],['Tip','With proportional-only control some offset always remains. That is why integral action (PI) is added.']]},note:'Proportional-only controller, reverse acting: output rises when the measurement falls below the set point.'}),
+hx:()=>({fields:[['m','Feed flow (kg/h)',5000],['cp','Specific heat (kJ/kg·K)',4.18],['t1','Inlet temperature (°C)',25],['t2','Outlet temperature (°C)',80],['h','Steam latent heat (kJ/kg)',2100]],out:v=>{const q=v.m*v.cp*(v.t2-v.t1);return[['Heat duty',f(q/3600)+' kW'],['Steam needed (ideal)',f(q/v.h)+' kg/h'],['Tip','Real steam use is higher because of losses. Latent heat depends on steam pressure (about 2100 kJ/kg near 5 bar abs).']]},note:'Sensible heating of the feed with condensing steam.'}),
+pump:()=>({fields:[['q','Flow (m³/h)',30],['h','Head (m of liquid)',25],['r','Density (kg/m³)',1000],['e','Pump efficiency (%)',60]],out:v=>{const hy=v.r*9.81*(v.q/3600)*v.h/1000;return[['Hydraulic power',f(hy)+' kW'],['Shaft power',f(hy/(v.e/100))+' kW'],['Tip','Choose a motor with margin above shaft power, and check NPSH available against the pump’s NPSH required.']]},note:'Centrifugal pump power for a liquid.'}),
+tank:()=>({fields:[['d','Tank diameter (m)',2],['h','Liquid level (m)',1.8],['q','Outflow (m³/h)',30]],out:v=>{const V=Math.PI/4*v.d*v.d*v.h;return[['Liquid volume',f(V)+' m³'],['Time to empty at this outflow',f(V/v.q*60,1)+' min']]},note:'Vertical cylindrical tank with a flat bottom.'}),
+cstr:()=>({fields:[['V','Reactor volume (m³)',2],['q','Feed flow (m³/h)',10],['k','Rate constant k (1/h)',1.5]],out:v=>{const tau=v.V/v.q,kt=v.k*tau;return[['Residence time',f(tau*60,1)+' min'],['Conversion, ideal stirred tank (CSTR)',f(kt/(1+kt)*100,1)+' %'],['Conversion, plug flow (PFR), for comparison',f((1-Math.exp(-kt))*100,1)+' %']]},note:'First-order irreversible reaction, isothermal, steady state, constant density. A teaching model only.'}),
+psv:()=>({fields:[['mawp','Vessel MAWP (bar g)',10],['set','Relief valve set pressure (bar g)',9.5]],out:v=>[['Set pressure check',v.set<=v.mawp?'OK: not above MAWP':'Too high: must not exceed MAWP for a single valve'],['Max pressure while relieving, single valve (110 %)',f(v.mawp*1.1)+' bar g'],['Max pressure in a fire case (121 %)',f(v.mawp*1.21)+' bar g']],note:'A limits check only. Relief valve sizing and selection follow API 520 and 521 and must be done by a qualified engineer.'}),
+pipe:()=>({fields:[['d','Pipe inside diameter (mm)',50],['q','Flow (m³/h)',30],['r','Density (kg/m³)',1000],['mu','Viscosity (mPa·s, same as cP)',1]],out:v=>{const D=v.d/1000,u=v.q/3600/(Math.PI/4*D*D),re=v.r*u*D/(v.mu/1000);return[['Velocity',f(u)+' m/s'],['Reynolds number',f(re,0)],['Flow regime',re<2100?'Laminar':re<4000?'Transition':'Turbulent'],['Tip','Liquid lines are often designed around 1 to 3 m/s, depending on the service.']]},note:'Uses the pipe’s inside diameter (ID), not the nominal size.'})};
+const TAGCALC={'LT-101':['scale',{u:'m',lo:0,hi:3,v:1.8}],'LAL-101':['scale',{u:'m',lo:0,hi:3,v:0.5}],'TT-201':['scale',{u:'°C',lo:0,hi:200,v:80}],'PT-301':['scale',{u:'bar g',lo:0,hi:10,v:6}],'PAH-301':['scale',{u:'bar g',lo:0,hi:10,v:8}],'FT-101':['flowdp'],'FV-101':['cv'],'FIC-101':['pid',{pv:45,sp:50}],'TIC-201':['pid',{pv:75,sp:80}],'TV-201':['hx'],'E-101':['hx'],'P-101':['pump'],'T-101':['tank'],'R-101':['cstr'],'PSV-301':['psv']};
+function showCalc(id){const box=$('calc');box.textContent='';let s;
+if(id==='pipe')s=SPECS.pipe();else{const e=TAGCALC[id];if(!e){box.textContent=id+' has no standard calculation. Try the heater, pump, tank, reactor, or any transmitter, controller or valve.';return}s=SPECS[e[0]](e[1]||{})}
+const h=document.createElement('p'),vals={},res=document.createElement('div'),g=document.createElement('div'),n=document.createElement('small');h.style.fontWeight='700';h.textContent=id==='pipe'?'Pipe velocity and Reynolds number':id+': '+INFO[id][0];g.className='flds';
+function run(){const v={};for(const k in vals)v[k]=parseFloat(vals[k].value);res.textContent='';s.out(v).forEach(([a,b])=>{const r=document.createElement('div'),x=document.createElement('span'),y=document.createElement('b');r.className='res';x.textContent=a;y.textContent=b;r.append(x,y);res.append(r)})}
+s.fields.forEach(([k,l,d])=>{const w=document.createElement('label'),i=document.createElement('input');w.className='fld';w.append(l);i.type='number';i.step='any';i.value=d;i.setAttribute('inputmode','decimal');i.oninput=run;vals[k]=i;w.append(i);g.append(w)});
+n.textContent=s.note;box.append(h,g,res,n);run()}
+$('pc').onclick=()=>showCalc('pipe');
+const ALL=[['1. Range scaling and 4–20 mA','LT-101, TT-201, PT-301, LAL-101, PAH-301',()=>SPECS.scale({u:'units',lo:0,hi:3,v:1.8})],['2. Flow with a DP transmitter','FT-101',()=>SPECS.flowdp()],['3. Control valve sizing','FV-101',()=>SPECS.cv()],['4. Proportional controller','FIC-101, TIC-201',()=>SPECS.pid({pv:45,sp:50})],['5. Steam heater duty','E-101, TV-201',()=>SPECS.hx()],['6. Pump power','P-101',()=>SPECS.pump()],['7. Feed tank volume','T-101',()=>SPECS.tank()],['8. Reactor conversion','R-101',()=>SPECS.cstr()],['9. Pipe velocity and Reynolds number','Pipe line',()=>SPECS.pipe()],['10. Relief valve limits check','PSV-301',()=>SPECS.psv()]];
+function mount(box,s,title){const vals={},res=document.createElement('div'),g=document.createElement('div'),n=document.createElement('small'),h=document.createElement('h3');h.textContent=title;g.className='flds';
+function run(){const v={};for(const k in vals)v[k]=parseFloat(vals[k].value);res.textContent='';s.out(v).forEach(([a,b])=>{const r=document.createElement('div'),x=document.createElement('span'),y=document.createElement('b');r.className='res';x.textContent=a;y.textContent=b;r.append(x,y);res.append(r)})}
+s.fields.forEach(([k,l,d])=>{const w=document.createElement('label'),i=document.createElement('input');w.className='fld';w.append(l);i.type='number';i.step='any';i.value=d;i.setAttribute('inputmode','decimal');i.oninput=run;vals[k]=i;w.append(i);g.append(w)});
+n.textContent=s.note;box.append(h,g,res,n);run()}
+function buildAll(){const c=$('cards');c.textContent='';ALL.forEach((a,i)=>{const d=document.createElement('div');d.className='card2';d.id='cc'+i;d.tabIndex=-1;mount(d,a[2](),a[0]);c.append(d)})}
+(function(){const tb=$('ovt'),hr=document.createElement('tr');['Item','Calculation',''].forEach(x=>{const th=document.createElement('th');th.textContent=x;hr.append(th)});tb.append(hr);
+ALL.forEach((a,i)=>{const tr=document.createElement('tr'),c1=document.createElement('td'),c2=document.createElement('td'),c3=document.createElement('td'),b=document.createElement('button');c1.textContent=a[1];c2.textContent=a[0];b.textContent='Open';b.onclick=()=>{const c=$('cc'+i);c.scrollIntoView({behavior:'smooth',block:'start'});c.focus()};c3.append(b);tr.append(c1,c2,c3);tb.append(tr)});
+buildAll();$('rst').onclick=buildAll})();
+const LEG=[['Gate valve','<polygon class="ic" points="21,11 49,29 49,11 21,29"/><path class="ic" d="M5 20H21M49 20H65"/>'],['Globe valve','<polygon class="ic" points="21,11 49,29 49,11 21,29"/><circle cx="35" cy="20" r="4" fill="currentColor"/><path class="ic" d="M5 20H21M49 20H65"/>'],['Control valve','<polygon class="ic" points="21,19 49,37 49,19 21,37"/><path class="ic" d="M35 28V16M25 16A10 10 0 0 1 45 16Z"/>'],['Check valve','<path class="ic" d="M5 20H65"/><polygon class="ic" points="28,12 28,28 44,20"/><path class="ic" d="M44 12V28"/>'],['Safety valve','<polygon class="ic" points="27,34 43,34 35,22"/><polyline class="ic" points="35,22 29,16 41,10 29,4 35,1"/>'],['Pump','<circle class="ic" cx="35" cy="20" r="16"/><polygon class="ic" points="29,12 43,20 29,28"/>'],['Heat exchanger','<circle class="ic" cx="35" cy="20" r="16"/><polyline class="ic" points="21,20 28,10 35,30 42,10 49,20"/>'],['Field instrument','<circle class="ic" cx="35" cy="20" r="16"/><text x="35" y="24" text-anchor="middle" font-size="11" font-weight="700">TT</text>'],['Control room instrument','<circle class="ic" cx="35" cy="20" r="16"/><path class="ic" d="M19 20H51"/><text x="35" y="16" text-anchor="middle" font-size="11" font-weight="700">TIC</text>'],['Process line','<path class="ic" d="M5 20H65" style="stroke-width:3"/>'],['Electric signal','<path class="ic" d="M5 20H65" style="stroke-dasharray:6 4"/>'],['Pneumatic signal','<path class="ic" d="M5 20H65M20 14l6 12M34 14l6 12M48 14l6 12"/>']];
+LEG.forEach(l=>{const d=document.createElement('div');d.innerHTML='<svg viewBox="0 0 70 40" aria-hidden="true">'+l[1]+'</svg>';d.append(l[0]);$('leg').append(d)});
+</script></body></html>
